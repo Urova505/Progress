@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Прогресс чтения - Трекер учеников</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #1e1b4b 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 20px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: #a5b4fc;
+            font-size: 1.1rem;
+        }
+
+        .upload-section {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px dashed #6366f1;
+            border-radius: 16px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 40px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .upload-section:hover {
+            border-color: #818cf8;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .upload-section.dragover {
+            border-color: #fbbf24;
+            background: rgba(251, 191, 36, 0.1);
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .upload-btn {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            padding: 12px 32px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: inline-block;
+            font-weight: 600;
+            transition: transform 0.2s;
+            margin: 10px;
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(99, 102, 241, 0.4);
+        }
+
+        .top-leaders {
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            gap: 20px;
+            margin-bottom: 50px;
+            flex-wrap: wrap;
+        }
+
+        .leader-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            transition: transform 0.3s;
+            position: relative;
+            min-width: 250px;
+        }
+
+        .leader-card:hover {
+            transform: translateY(-10px);
+        }
+        .leader-card.second {
+            border-color: #94a3b8;
+            order: 1; /* Слева */
+        }
+
+        .leader-card.first {
+           background: linear-gradient(135deg, rgba(251, 191, 36, 0.2), rgba(245, 158, 11, 0.1));
+           border-color: #fbbf24;
+           transform: scale(1.15);
+           z-index: 10;
+           order: 2; /* По центру - ДОБАВИЛ ЭТУ СТРОКУ */
+        }
+
+        .leader-card.first:hover {
+            transform: scale(1.15) translateY(-10px);
+        }
+
+        .leader-card.third {
+            border-color: #b45309;
+            order: 3; /* Справа */
+        } 
+
+        .place-badge {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            color: #1e1b4b;
+            padding: 5px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .leader-card.second .place-badge {
+            background: linear-gradient(135deg, #94a3b8, #64748b);
+        }
+
+        .leader-card.third .place-badge {
+            background: linear-gradient(135deg, #b45309, #92400e);
+        }
+
+        .avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid #fff;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .leader-card.first .avatar {
+            width: 120px;
+            height: 120px;
+            border-color: #fbbf24;
+        }
+
+        .name {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .tasks-count {
+            color: #fbbf24;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .tasks-label {
+            color: #a5b4fc;
+            font-size: 0.9rem;
+        }
+
+        .checkmarks {
+            margin-top: 10px;
+            font-size: 1.5rem;
+            letter-spacing: 5px;
+        }
+
+        .all-participants {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .participant-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s;
+        }
+
+        .participant-card:hover {
+            background: rgba(255, 255, 255, 0.08);
+            transform: translateX(5px);
+            border-color: #6366f1;
+        }
+
+        .participant-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid #6366f1;
+            flex-shrink: 0;
+        }
+
+        .participant-info {
+            flex: 1;
+        }
+
+        .participant-name {
+            font-weight: 600;
+            margin-bottom: 5px;
+            font-size: 1.1rem;
+        }
+
+        .participant-tasks {
+            color: #a5b4fc;
+            font-size: 0.9rem;
+        }
+
+        .participant-tasks span {
+            color: #fbbf24;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .participant-checkmarks {
+            font-size: 1.3rem;
+            letter-spacing: 3px;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            margin-bottom: 25px;
+            color: #c7d2fe;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .trophy {
+            font-size: 1.8rem;
+        }
+
+        @media (max-width: 768px) {
+            .top-leaders {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .leader-card {
+                order: 0 !important;
+                transform: scale(1) !important;
+                min-width: 100%;
+            }
+            
+            .leader-card.first {
+                order: -1 !important;
+            }
+            
+            .all-participants {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px;
+            color: #64748b;
+        }
+
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #a5b4fc;
+        }
+
+        .loading-spinner {
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-left-color: #fbbf24;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📚 Трекер чтения</h1>
+            <p class="subtitle">Отслеживайте прогресс учеников в течение года и каникул</p>
+        </header>
+
+
+        <div id="content">
+            <div class="loading">
+                <div class="loading-spinner"></div>
+                <p>Загрузка данных...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const content = document.getElementById('content');
+
+        // Автоматическая загрузка CSV при старте
+        window.addEventListener('DOMContentLoaded', () => {
+            loadCSVAutomatically();
+        });
+
+        async function loadCSVAutomatically() {
+            try {
+                // Добавляем timestamp чтобы избежать кэширования
+                const response = await fetch('data.csv?t=' + new Date().getTime());
+        
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+        
+                const csv = await response.text();
+        
+               // Проверка что файл не пустой
+               if (!csv.trim()) {
+               throw new Error('Файл пустой');
+               }
+        
+          console.log('✅ CSV успешно загружен');
+          parseCSV(csv);
+        
+          } catch (error) {
+          console.error('❌ Ошибка загрузки CSV:', error);
+          showError();
+         }
+       }
+
+        // Drag and drop
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length) {
+                processFile(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) {
+                processFile(e.target.files[0]);
+            }
+        });
+
+        function processFile(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const csv = e.target.result;
+                parseCSV(csv);
+            };
+            reader.readAsText(file, 'UTF-8');
+        }
+
+        function parseCSV(csv) {
+            const lines = csv.split('\n').filter(line => line.trim());
+            const participants = [];
+
+            // Пропускаем заголовок (первая строка)
+            for (let i = 1; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+                
+                // Разделяем по запятой или точке с запятой
+                const parts = line.split(/[;,]/).map(p => p.trim());
+                
+                if (parts.length >= 2) {
+                    const name = parts[0];
+                    const tasks = parseInt(parts[1]) || 0;
+                    const avatar = parts[2] || 'https://via.placeholder.com/100/6366f1/ffffff?text=' + name.charAt(0);
+                    
+                    participants.push({
+                        name,
+                        tasks,
+                        avatar,
+                        checkmarks: Math.floor(tasks / 5)
+                    });
+                }
+            }
+
+            displayParticipants(participants);
+        }
+        
+        function displayParticipants(participants) {
+            // Сортируем по количеству заданий (по убыванию)
+            participants.sort((a, b) => b.tasks - a.tasks);
+
+            const top3 = participants.slice(0, 3);
+
+            let html = '';
+
+            // Топ-3 лидера
+            if (top3.length > 0) {
+                html += '<h2 class="section-title"><span class="trophy">🏆</span> Топ-3 лидера</h2>';
+                html += '<div class="top-leaders">';
+        
+                // Порядок: 2 место (слева), 1 место (центр), 3 место (справа)
+                if (top3[1]) {
+                    html += createLeaderCard(top3[1], 2);
+                }
+        
+                if (top3[0]) {
+                    html += createLeaderCard(top3[0], 1);
+                }
+        
+                if (top3[2]) {
+                    html += createLeaderCard(top3[2], 3);
+                }
+        
+                html += '</div>';
+            }
+
+            // Все участники - ТЕПЕРЬ ВСЕ, включая топ-3
+            html += '<h2 class="section-title">📋 Все участники</h2>';
+            html += '<div class="all-participants">';
+    
+            participants.forEach((p, index) => {
+                html += createParticipantCard(p, index + 1);
+            });
+    
+            html += '</div>';
+
+            content.innerHTML = html;
+        }		
+
+        function createLeaderCard(participant, place) {
+            const places = ['first', 'second', 'third'];
+            const placeNames = ['1 место', '2 место', '3 место'];
+            const checkmarks = '✅'.repeat(participant.checkmarks);
+            
+            return `
+                <div class="leader-card ${places[place-1]}">
+                    <div class="place-badge">${placeNames[place-1]}</div>
+                    <img src="${participant.avatar}" alt="${participant.name}" class="avatar">
+                    <div class="name">${participant.name}</div>
+                    <div class="tasks-count">${participant.tasks}</div>
+                    <div class="tasks-label">выполнено заданий</div>
+                    <div class="checkmarks">${checkmarks}</div>
+                </div>
+            `;
+        }
+
+        function createParticipantCard(participant, place) {
+            const checkmarks = '✅'.repeat(participant.checkmarks);
+            
+            return `
+                <div class="participant-card">
+                    <img src="${participant.avatar}" alt="${participant.name}" class="participant-avatar">
+                    <div class="participant-info">
+                        <div class="participant-name">${participant.name}</div>
+                        <div class="participant-tasks">Выполнено заданий: <span>${participant.tasks}</span></div>
+                    </div>
+                    <div class="participant-checkmarks">${checkmarks}</div>
+                </div>
+            `;
+        }
+
+        function loadExample() {
+            const exampleCSV = `ФИО,Задания,Аватарка
+Анна Иванова,23,https://i.pravatar.cc/150?img=1
+Мария Васильева,18,https://i.pravatar.cc/150?img=5
+Екатерина Новикова,15,https://i.pravatar.cc/150?img=9
+Иван Петров,12,https://i.pravatar.cc/150?img=3
+Дмитрий Соколов,9,https://i.pravatar.cc/150?img=11
+Алексей Кузнецов,7,https://i.pravatar.cc/150?img=13
+Ольга Морозова,5,https://i.pravatar.cc/150?img=16
+Николай Волков,4,https://i.pravatar.cc/150?img=59`;
+            
+            parseCSV(exampleCSV);
+        }
+    </script>
+</body>
+</html>
